@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraTable Vision — Human-Only Smart Dining Vacancy AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            pearl: '#F4F7FB',
+            mist: '#EBF0F7',
+            slateink: '#1E293B',
+            mutedink: '#64748B',
+            aura: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#5B6AD0',
+              600: '#4957B8'
+            },
+            mint: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              500: '#10B981',
+              700: '#047857'
+            },
+            apricot: {
+              50: '#FFFBEB',
+              100: '#FEF3C7',
+              500: '#D97706',
+              700: '#B45309'
+            },
+            skyclean: {
+              50: '#F0F9FF',
+              100: '#E0F2FE',
+              500: '#0284C7',
+              700: '#0369A1'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at 12% 10%, #EEF4FF 0%, #F5F8FC 45%, #EFF4F8 100%);
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(203, 213, 225, 0.55);
+      box-shadow: 0 10px 30px -12px rgba(30, 41, 59, 0.08), 0 2px 6px -2px rgba(30, 41, 59, 0.04);
+    }
+    .touch-btn {
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease;
+    }
+    .touch-btn:active {
+      transform: scale(0.96);
+    }
+    .status-pulse {
+      animation: softPulse 2.2s infinite;
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(1.18); }
+    }
+    input[type="range"] {
+      accent-color: #5B6AD0;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-aura-100 selection:text-aura-600">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-aura-500 to-sky-400 flex items-center justify-center text-white shadow-md shadow-aura-500/20 shrink-0">
+          <i data-lucide="scan-eye" class="w-5 h-5"></i>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-slate-800 truncate">AuraTable Vision</h1>
+            <span id="ai-engine-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-aura-50 text-aura-600 border border-aura-100">
+              <span class="w-1.5 h-1.5 rounded-full bg-aura-500 status-pulse"></span>
+              <span id="ai-engine-text">Loading Human AI...</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Human-Only CCTV Dining Table Vacancy &amp; Guest Flow AI</p>
+        </div>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav class="hidden md:flex items-center gap-1 p-1 rounded-2xl bg-slate-100/85 border border-slate-200/60" aria-label="Main navigation">
+        <button data-tab="monitor" class="nav-tab touch-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-white text-aura-600 shadow-sm">
+          <i data-lucide="video" class="w-4 h-4"></i> Live Vision
+        </button>
+        <button data-tab="floor" class="nav-tab touch-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i> Floor &amp; Waitlist
+        </button>
+        <button data-tab="analytics" class="nav-tab touch-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Analytics
+        </button>
+        <button data-tab="testing" class="nav-tab touch-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900">
+          <i data-lucide="flask-conical" class="w-4 h-4"></i> Project &amp; Tests
+        </button>
+      </nav>
+
+      <!-- Quick Controls -->
+      <div class="flex items-center gap-2">
+        <button id="btn-sound" class="touch-btn w-10 h-10 rounded-xl bg-slate-100/90 hover:bg-slate-200/70 text-slate-600 flex items-center justify-center border border-slate-200/60" title="Toggle vacancy chime">
+          <i data-lucide="volume-x" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-auto-clean" class="touch-btn hidden sm:flex items-center gap-1.5 px-3 h-10 rounded-xl bg-slate-100/90 hover:bg-slate-200/70 text-slate-700 text-xs font-medium border border-slate-200/60" title="Toggle automatic cleaning turnover">
+          <i data-lucide="sparkles" class="w-4 h-4 text-skyclean-500"></i>
+          <span id="auto-clean-label">Instant Vacant: ON</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div class="md:hidden px-3 pb-2.5 flex items-center gap-1 overflow-x-auto">
+      <button data-tab="monitor" class="nav-tab-mobile touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-aura-500 text-white shrink-0">
+        <i data-lucide="video" class="w-3.5 h-3.5"></i> Vision
+      </button>
+      <button data-tab="floor" class="nav-tab-mobile touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 shrink-0">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Floor
+      </button>
+      <button data-tab="analytics" class="nav-tab-mobile touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 shrink-0">
+        <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Analytics
+      </button>
+      <button data-tab="testing" class="nav-tab-mobile touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 shrink-0">
+        <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Tests
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Top Live KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Vacant Tables</p>
+          <p id="kpi-vacant" class="text-2xl font-bold text-mint-700 mt-0.5">6</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-mint-50 text-mint-500 flex items-center justify-center">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Occupied</p>
+          <p id="kpi-occupied" class="text-2xl font-bold text-apricot-700 mt-0.5">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-apricot-50 text-apricot-500 flex items-center justify-center">
+          <i data-lucide="users" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Needs Cleaning</p>
+          <p id="kpi-cleaning" class="text-2xl font-bold text-skyclean-700 mt-0.5">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-skyclean-50 text-skyclean-500 flex items-center justify-center">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Humans Detected</p>
+          <p id="kpi-people" class="text-2xl font-bold text-slate-800 mt-0.5">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-aura-50 text-aura-500 flex items-center justify-center">
+          <i data-lucide="user-check" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between col-span-2 lg:col-span-1">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Est. Wait Time</p>
+          <p id="kpi-wait" class="text-2xl font-bold text-aura-600 mt-0.5">0 min</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center">
+          <i data-lucide="clock" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: LIVE VISION MONITOR -->
+    <section id="view-monitor" class="view-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left: Camera / Video Feed Stage -->
+      <div class="lg:col-span-8 space-y-4">
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <!-- Source Mode Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100/90 border border-slate-200/60">
+              <button data-source="demo" class="src-btn touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-aura-600 shadow-sm">
+                <i data-lucide="film" class="w-3.5 h-3.5"></i> CCTV Demo
+              </button>
+              <button data-source="upload" class="src-btn touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Video
+              </button>
+              <button data-source="webcam" class="src-btn touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i> Live Camera
+              </button>
+            </div>
+
+            <!-- Vision Overlay Toggles -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="toggle-boxes" class="touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-aura-50 text-aura-600 border border-aura-100">
+                <i data-lucide="scan" class="w-3.5 h-3.5"></i> Human Outlines
+              </button>
+              <button id="toggle-zones" class="touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-mint-50 text-mint-700 border border-mint-200">
+                <i data-lucide="grid" class="w-3.5 h-3.5"></i> Table Zones
+              </button>
+              <button id="toggle-edit-zones" class="touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70">
+                <i data-lucide="move" class="w-3.5 h-3.5"></i> Edit Zones
+              </button>
+              <button id="toggle-heatmap" class="touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70">
+                <i data-lucide="flame" class="w-3.5 h-3.5"></i> Heatmap
+              </button>
+            </div>
+          </div>
+
+          <!-- Hidden File Input & Video Element -->
+          <input type="file" id="video-file-input" accept="video/*" class="hidden" />
+          <video id="real-video" style="position:fixed;width:2px;height:2px;opacity:0.001;pointer-events:none;left:-9999px;" autoplay playsinline muted loop preload="auto" crossorigin="anonymous"></video>
+
+          <!-- Canvas Viewport (16:9 matching CCTV footage) -->
+          <div class="relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/80 shadow-inner aspect-video w-full">
+            <canvas id="vision-canvas" class="w-full h-full block"></canvas>
+
+            <!-- Floating Camera HUD Top-Left -->
+            <div class="absolute top-3 left-3 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/75 backdrop-blur-md text-white text-[11px] font-medium border border-white/10 pointer-events-none">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 status-pulse"></span>
+              <span id="hud-cam-name">CAM-01 · CCTV RESTAURANT DEMO</span>
+              <span class="text-slate-400">|</span>
+              <span id="hud-filter-badge" class="text-emerald-300">HUMANS ONLY</span>
+            </div>
+
+            <!-- Floating Camera HUD Top-Right -->
+            <div class="absolute top-3 right-3 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/75 backdrop-blur-md text-white text-[11px] font-medium border border-white/10 pointer-events-none">
+              <span id="hud-ignored" class="text-slate-300">0 non-humans ignored</span>
+              <span class="text-slate-500">|</span>
+              <span id="hud-time">00:00 / 00:43</span>
+            </div>
+
+            <!-- Edit Zones Banner -->
+            <div id="edit-zones-banner" class="hidden absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-indigo-950/85 backdrop-blur-md text-white text-xs border border-indigo-400/30">
+              <span>Drag any table zone to move it, or drag its bottom-right corner handle to resize.</span>
+              <button id="btn-reset-zones" class="touch-btn px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium text-[11px]">Reset CCTV Zones</button>
+            </div>
+
+            <!-- Upload / Webcam Bar -->
+            <div id="external-video-bar" class="hidden absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/85 backdrop-blur-md text-white text-xs border border-white/15">
+              <span id="external-video-hint" class="text-slate-200">Upload any video of people sitting &amp; leaving — Human-Only AI detects people automatically.</span>
+              <div class="flex items-center gap-2">
+                <button id="btn-choose-file" class="touch-btn px-3 py-1.5 rounded-lg bg-aura-500 hover:bg-aura-600 text-white font-medium text-xs">Choose Video</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Video Timeline Scrubber -->
+          <div class="flex items-center gap-3 px-1">
+            <span id="scrub-cur" class="text-[11px] font-mono text-slate-500 w-10">00:00</span>
+            <input id="video-scrubber" type="range" min="0" max="43.4" step="0.1" value="0" class="flex-1 h-1.5 cursor-pointer" />
+            <span id="scrub-dur" class="text-[11px] font-mono text-slate-500 w-10 text-right">00:43</span>
+          </div>
+
+          <!-- Playback & Jump Moments -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button id="btn-play-pause" class="touch-btn flex items-center gap-1.5 px-4 py-2 rounded-xl bg-aura-500 hover:bg-aura-600 text-white text-xs font-semibold shadow-sm shadow-aura-500/25">
+                <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                <span id="play-pause-text">Pause</span>
+              </button>
+              <button id="btn-reset-demo" class="touch-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-medium">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Restart
+              </button>
+              <button id="btn-speed" class="touch-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold">
+                1.0x
+              </button>
+            </div>
+
+            <!-- Demo Clip Jump Markers -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-medium text-slate-500 mr-0.5">Jump to:</span>
+              <button data-seek="1" class="seek-btn touch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-aura-50 hover:text-aura-600">00:01 Staff</button>
+              <button data-seek="12" class="seek-btn touch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-aura-50 hover:text-aura-600">00:12 Couple</button>
+              <button data-seek="22" class="seek-btn touch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-aura-50 hover:text-aura-600">00:22 Server</button>
+              <button data-seek="34" class="seek-btn touch-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-aura-50 hover:text-aura-600">00:34 Group (4)</button>
+            </div>
+          </div>
+
+          <!-- Customizable Detecting Outline & Human AI Tuning Bar -->
+          <div class="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/60 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <!-- Outline Style -->
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-semibold text-slate-600 mr-1">Outline Style:</span>
+                <button data-style="brackets" class="outline-style-btn touch-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-aura-500 text-white">Corner HUD</button>
+                <button data-style="rounded" class="outline-style-btn touch-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white border border-slate-200 text-slate-600">Rounded Box</button>
+                <button data-style="halo" class="outline-style-btn touch-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white border border-slate-200 text-slate-600">Target Ring</button>
+              </div>
+
+              <!-- Outline Color Swatches -->
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-semibold text-slate-600">Outline Color:</span>
+                <button data-color="#6366F1" class="color-swatch touch-btn w-5 h-5 rounded-full bg-indigo-500 ring-2 ring-offset-2 ring-indigo-500" title="Indigo Glow"></button>
+                <button data-color="#06B6D4" class="color-swatch touch-btn w-5 h-5 rounded-full bg-cyan-500" title="Cyan Laser"></button>
+                <button data-color="#10B981" class="color-swatch touch-btn w-5 h-5 rounded-full bg-emerald-500" title="Emerald Scan"></button>
+                <button data-color="#F43F5E" class="color-swatch touch-btn w-5 h-5 rounded-full bg-rose-500" title="Rose Target"></button>
+                <button data-color="#F59E0B" class="color-swatch touch-btn w-5 h-5 rounded-full bg-amber-500" title="Amber Focus"></button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-1 border-t border-slate-200/60">
+              <div class="flex items-center gap-2.5">
+                <label for="conf-slider" class="text-[11px] font-medium text-slate-600 whitespace-nowrap">Human Confidence:</label>
+                <input id="conf-slider" type="range" min="25" max="90" value="36" class="w-24 sm:w-32" />
+                <span id="conf-val" class="text-[11px] font-semibold text-aura-600 w-8">36%</span>
+              </div>
+
+              <div class="flex items-center gap-2.5">
+                <label for="thickness-slider" class="text-[11px] font-medium text-slate-600 whitespace-nowrap">Outline Weight:</label>
+                <input id="thickness-slider" type="range" min="1" max="4" step="0.5" value="2.5" class="w-20 sm:w-24" />
+                <span id="thickness-val" class="text-[11px] font-semibold text-slate-700 w-7">2.5px</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live Table Status Cards & Event Feed -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <i data-lucide="utensils" class="w-4 h-4 text-aura-500"></i> Live Table Occupancy
+            </h2>
+            <span class="text-[11px] font-medium text-slate-500">6 CCTV Zones</span>
+          </div>
+          <div id="live-table-list" class="space-y-2.5 max-h-[340px] overflow-y-auto scrollbar-thin pr-1"></div>
+        </div>
+
+        <!-- Detection Event Log -->
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-mint-500"></i> Vision Event Stream
+            </h2>
+            <button id="btn-clear-log" class="text-[11px] font-medium text-slate-400 hover:text-slate-600">Clear</button>
+          </div>
+          <div id="event-log" class="space-y-2 max-h-[195px] overflow-y-auto scrollbar-thin pr-1 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: FLOOR MAP & SMART WAITLIST -->
+    <section id="view-floor" class="view-panel hidden grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-8 glass-card rounded-3xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-slate-800">Interactive Dining Floor Plan</h2>
+            <p class="text-xs text-slate-500">Synced live with COCO-SSD Human-Only CCTV detection. Tap any table to mark clean or override.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-medium">
+            <span class="flex items-center gap-1.5 text-mint-700"><span class="w-2.5 h-2.5 rounded-full bg-mint-500"></span> Vacant</span>
+            <span class="flex items-center gap-1.5 text-apricot-700"><span class="w-2.5 h-2.5 rounded-full bg-apricot-500"></span> Occupied</span>
+            <span class="flex items-center gap-1.5 text-skyclean-700"><span class="w-2.5 h-2.5 rounded-full bg-skyclean-500"></span> Needs Cleaning</span>
+          </div>
+        </div>
+        <div id="floor-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Smart Waitlist Queue -->
+      <div class="lg:col-span-4 glass-card rounded-3xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold text-slate-800 flex items-center gap-2">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-aura-500"></i> Smart Waitlist Queue
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Auto-matches waiting guests to the first vacant table with enough seats.</p>
+        </div>
+
+        <form id="waitlist-form" class="flex gap-2">
+          <input id="guest-name" type="text" placeholder="Guest name..." required class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-aura-500/30" />
+          <select id="guest-size" class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700">
+            <option value="2">2p</option>
+            <option value="4" selected>4p</option>
+            <option value="6">6p</option>
+          </select>
+          <button type="submit" class="touch-btn px-3.5 py-2 rounded-xl bg-aura-500 hover:bg-aura-600 text-white text-xs font-semibold shrink-0">Add</button>
+        </form>
+
+        <div id="waitlist-items" class="space-y-2.5 max-h-[360px] overflow-y-auto scrollbar-thin pr-1"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: LIVE ANALYTICS -->
+    <section id="view-analytics" class="view-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 glass-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-slate-800">Real-Time Occupancy Trend</h2>
+              <p class="text-xs text-slate-500">Live percentage of hotel dining tables occupied by confirmed humans</p>
+            </div>
+            <span id="analytics-rate-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-aura-50 text-aura-600">0% Occupied</span>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="occupancy-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 space-y-4">
+          <h2 class="text-base font-semibold text-slate-800">Human AI Telemetry</h2>
+          <div class="space-y-3">
+            <div class="p-3.5 rounded-2xl bg-mint-50/70 border border-mint-100">
+              <p class="text-[11px] font-medium text-mint-700 uppercase">Tables Turned Over</p>
+              <p id="stat-turnovers" class="text-2xl font-bold text-slate-800 mt-0.5">0</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Completed guest sit-to-leave cycles</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-aura-50/70 border border-aura-100">
+              <p class="text-[11px] font-medium text-aura-600 uppercase">Peak Humans Seated</p>
+              <p id="stat-peak-people" class="text-2xl font-bold text-slate-800 mt-0.5">0</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Simultaneous humans tracked at tables</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-skyclean-50/70 border border-skyclean-100">
+              <p class="text-[11px] font-medium text-skyclean-700 uppercase">Non-Humans Filtered</p>
+              <p id="stat-filtered" class="text-2xl font-bold text-slate-800 mt-0.5">0</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Chairs, tables, plates &amp; walk-bys ignored</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: PROJECT DOCUMENTATION & AUTOMATED TESTING -->
+    <section id="view-testing" class="view-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 space-y-4">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-aura-50 text-aura-600 text-[11px] font-semibold">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Problem Statement
+          </div>
+          <h2 class="text-lg font-semibold text-slate-800 leading-snug">Human-Only Table Vacancy Detection for Hotel Dining Halls</h2>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Basic motion detectors falsely flag moved chairs, food plates, and shadows as occupied tables. AuraTable Vision uses a neural COCO-SSD person detector restricted strictly to the <strong>person</strong> class, combined with NMS, temporal smoothing, and torso-anchor table mapping.
+          </p>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+            <h3 class="text-xs font-semibold text-slate-800">Human-Only Optimization Pipeline</h3>
+            <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+              <li>Strict <code>class === 'person'</code> filter rejects chairs, tables, cups, and bags.</li>
+              <li>IoU Non-Maximum Suppression (0.45) merges overlapping human boxes.</li>
+              <li>Torso-anchor assignment maps seated guests to the exact table ROI.</li>
+              <li>Temporal debounce ignores brief waiter visits and prevents status flicker.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-slate-800 flex items-center gap-2">
+                <i data-lucide="check-square" class="w-4 h-4 text-mint-500"></i> Automated Detection Test Suite
+              </h2>
+              <p class="text-xs text-slate-500">Verify human-only filtering, NMS deduplication, debounce, and table assignment.</p>
+            </div>
+            <button id="btn-run-tests" class="touch-btn flex items-center gap-1.5 px-4 py-2 rounded-xl bg-aura-500 hover:bg-aura-600 text-white text-xs font-semibold shadow-sm">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> Run All 6 Tests
+            </button>
+          </div>
+
+          <div id="test-results-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const DEMO_VIDEO_SRC = "./Cctv-Resturant-Demo.mp4";
+
+      // Pixel-calibrated 6 dining table ROIs for Cctv-Resturant-Demo.mp4
+      const DEFAULT_CCTV_TABLES = [
+        { id: 'T-01', name: 'Wall Booth 1', seats: 4, rx: 0.215, ry: 0.305, rw: 0.160, rh: 0.175 },
+        { id: 'T-02', name: 'Center Round 2', seats: 4, rx: 0.420, ry: 0.315, rw: 0.165, rh: 0.225 },
+        { id: 'T-03', name: 'Window Square 3', seats: 4, rx: 0.665, ry: 0.365, rw: 0.220, rh: 0.280 },
+        { id: 'T-04', name: 'Corner Round 4', seats: 4, rx: 0.095, ry: 0.485, rw: 0.230, rh: 0.390 },
+        { id: 'T-05', name: 'Center Square 5', seats: 4, rx: 0.340, ry: 0.595, rw: 0.220, rh: 0.370 },
+        { id: 'T-06', name: 'Front Right 6', seats: 4, rx: 0.600, ry: 0.660, rw: 0.230, rh: 0.320 }
+      ];
+
+      const state = {
+        activeTab: 'monitor',
+        sourceMode: 'demo', // 'demo' | 'upload' | 'webcam'
+        playing: true,
+        speed: 1.0,
+        showBoxes: true,
+        showZones: true,
+        editZones: false,
+        showHeatmap: false,
+        soundEnabled: false,
+        bussingEnabled: false,
+        confThreshold: 0.36,
+        outlineStyle: 'brackets', // 'brackets' | 'rounded' | 'halo'
+        outlineColor: '#6366F1',
+        outlineWidth: 2.5,
+        turnovers: 0,
+        peakPeople: 0,
+        nonHumansIgnoredTotal: 0,
+        lastFrameNonHumans: 0,
+        aiReady: false,
+        aiMode: 'loading', // 'coco-ssd' | 'fallback' | 'loading'
+        tables: DEFAULT_CCTV_TABLES.map(t => ({
+          ...t,
+          status: 'vacant',
+          detectedCount: 0,
+          avgConf: 0,
+          dwellSec: 0,
+          heat: 0,
+          presenceStreak: 0,
+          absenceStreak: 0
+        })),
+        trackedHumans: [], // Smoothed human-only detections [{id, x, y, w, h, score, lastSeen, tableId}]
+        waitlist: [
+          { id: 1, name: 'Ananya Sharma', size: 4, addedAt: 'Just now' },
+          { id: 2, name: 'Vikram Patel', size: 2, addedAt: '2m ago' }
+        ],
+        logs: [],
+        chartPoints: [],
+        chartLabels: [],
+        webcamStream: null,
+        dragInfo: null
+      };
+
+      const realVideo = document.getElementById('real-video');
+      const canvas = document.getElementById('vision-canvas');
+      const ctx = canvas.getContext('2d');
+
+      // ---------- AUDIO CHIME ----------
+      let audioCtx = null;
+      function playVacancyChime() {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } catch (e) {}
+      }
+
+      // ---------- TOASTS & LOGS ----------
+      function showToast(msg, tone = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const palette = {
+          info: 'bg-slate-800/95 text-white border-slate-700',
+          mint: 'bg-mint-700/95 text-white border-mint-500',
+          sky: 'bg-skyclean-700/95 text-white border-skyclean-500',
+          amber: 'bg-apricot-700/95 text-white border-apricot-500'
+        };
+        el.className = `px-4 py-2.5 rounded-2xl text-xs font-medium shadow-lg border backdrop-blur-md transition-all duration-300 ${palette[tone] || palette.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          setTimeout(() => el.remove(), 300);
+        }, 2800);
+      }
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) sec = 0;
+        const m = Math.floor(sec / 60).toString().padStart(2, '0');
+        const s = Math.floor(sec % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function addLog(message, type = 'info') {
+        state.logs.unshift({ time: formatTime(realVideo.currentTime || 0), message, type });
+        if (state.logs.length > 24) state.logs.pop();
+        renderLogs();
+      }
+
+      // ---------- HUMAN-ONLY FILTERING, NMS & TRACKING ----------
+      function computeIoU(a, b) {
+        const x1 = Math.max(a.x, b.x);
+        const y1 = Math.max(a.y, b.y);
+        const x2 = Math.min(a.x + a.w, b.x + b.w);
+        const y2 = Math.min(a.y + a.h, b.y + b.h);
+        const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+        if (inter <= 0) return 0;
+        const union = a.w * a.h + b.w * b.h - inter;
+        return union > 0 ? inter / union : 0;
+      }
+
+      function filterHumansOnly(rawPredictions, vw, vh, minScore) {
+        let ignored = 0;
+        const candidates = [];
+
+        for (const p of rawPredictions) {
+          if (p.class !== 'person') {
+            ignored++;
+            continue;
+          }
+          if (p.score < minScore) continue;
+          const [bx, by, bw, bh] = p.bbox;
+          const nx = Math.max(0, bx / vw);
+          const ny = Math.max(0, by / vh);
+          const nw = Math.min(1 - nx, bw / vw);
+          const nh = Math.min(1 - ny, bh / vh);
+
+          // Sanity geometry filter: reject full-frame glitches or tiny specks
+          if (nw < 0.018 || nh < 0.035 || nw > 0.48 || nh > 0.78) {
+            ignored++;
+            continue;
+          }
+          // Ignore outside street pedestrians on right glass window in CCTV demo (x > 0.90)
+          if (state.sourceMode === 'demo' && nx + nw * 0.5 > 0.90) {
+            ignored++;
+            continue;
+          }
+          candidates.push({ x: nx, y: ny, w: nw, h: nh, score: p.score });
+        }
+
+        // Non-Maximum Suppression (NMS) so each human gets one clean outline
+        candidates.sort((a, b) => b.score - a.score);
+        const kept = [];
+        for (const c of candidates) {
+          if (!kept.some(k => computeIoU(k, c) > 0.45)) {
+            kept.push(c);
+          }
+        }
+        return { humans: kept, ignored };
+      }
+
+      let nextTrackId = 1;
+      function updateHumanTracks(detections, nowMs) {
+        const matchedTracks = new Set();
+        const ALPHA = 0.42; // Smooth EMA interpolation
+
+        for (const det of detections) {
+          let bestIdx = -1;
+          let bestScore = 0.22;
+          for (let i = 0; i < state.trackedHumans.length; i++) {
+            if (matchedTracks.has(i)) continue;
+            const iou = computeIoU(state.trackedHumans[i], det);
+            if (iou > bestScore) {
+              bestScore = iou;
+              bestIdx = i;
+            }
+          }
+
+          if (bestIdx >= 0) {
+            const tr = state.trackedHumans[bestIdx];
+            const prevCx = tr.x + tr.w * 0.5;
+            const prevCy = tr.y + tr.h * 0.5;
+            tr.x = tr.x + (det.x - tr.x) * ALPHA;
+            tr.y = tr.y + (det.y - tr.y) * ALPHA;
+            tr.w = tr.w + (det.w - tr.w) * ALPHA;
+            tr.h = tr.h + (det.h - tr.h) * ALPHA;
+            const newCx = tr.x + tr.w * 0.5;
+            const newCy = tr.y + tr.h * 0.5;
+            tr.speed = tr.speed * 0.7 + Math.hypot(newCx - prevCx, newCy - prevCy) * 0.3;
+            tr.isStanding = (tr.h / Math.max(0.01, tr.w)) > 1.72;
+            tr.score = tr.score * 0.6 + det.score * 0.4;
+            tr.lastSeen = nowMs;
+            matchedTracks.add(bestIdx);
+          } else {
+            state.trackedHumans.push({
+              id: nextTrackId++,
+              x: det.x,
+              y: det.y,
+              w: det.w,
+              h: det.h,
+              score: det.score,
+              speed: 0.01,
+              isStanding: (det.h / Math.max(0.01, det.w)) > 1.72,
+              lastSeen: nowMs,
+              tableId: null
+            });
+          }
+        }
+
+        // Keep briefly occluded seated humans for 550ms before dropping
+        state.trackedHumans = state.trackedHumans.filter(t => nowMs - t.lastSeen < 550);
+      }
+
+      // Assign each human to at most one table using torso-anchor + intersection ratio
+      function assignHumansToTables(humans, tables) {
+        const counts = tables.map(() => ({ count: 0, confSum: 0, seatedCount: 0 }));
+        for (const h of humans) {
+          const anchorX = h.x + h.w * 0.5;
+          const anchorY = h.y + h.h * 0.54;
+          let bestTableIdx = -1;
+          let bestOverlap = 0;
+
+          tables.forEach((t, idx) => {
+            const insideAnchor = anchorX >= t.rx && anchorX <= t.rx + t.rw && anchorY >= t.ry && anchorY <= t.ry + t.rh;
+            const x1 = Math.max(h.x, t.rx);
+            const y1 = Math.max(h.y, t.ry);
+            const x2 = Math.min(h.x + h.w, t.rx + t.rw);
+            const y2 = Math.min(h.y + h.h, t.ry + t.rh);
+            const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+            const ratio = (h.w * h.h) > 0 ? inter / (h.w * h.h) : 0;
+
+            if (insideAnchor || ratio >= 0.22) {
+              const score = ratio + (insideAnchor ? 0.5 : 0);
+              if (score > bestOverlap) {
+                bestOverlap = score;
+                bestTableIdx = idx;
+              }
+            }
+          });
+
+          if (bestTableIdx >= 0) {
+            h.tableId = tables[bestTableIdx].id;
+            counts[bestTableIdx].count += 1;
+            counts[bestTableIdx].confSum += h.score;
+            if (!h.isStanding) counts[bestTableIdx].seatedCount += 1;
+          } else {
+            h.tableId = null;
+          }
+        }
+        return counts;
+      }
+
+      // Core Occupancy State Machine (Optimized: Vacant when empty, ignores brief staff passes)
+      function evaluateTableOccupancy(table, rawPeopleInZone, avgConf, dt, seatedCount = rawPeopleInZone) {
+        // Seated guests confirm quickly (0.9s); a lone standing person (e.g. waiter wiping) requires 3.5s
+        const isLoneStanding = rawPeopleInZone === 1 && seatedCount === 0;
+        const DEBOUNCE_OCCUPY = isLoneStanding ? 3.5 : 0.9;
+        const DEBOUNCE_LEAVE = 1.0;
+
+        if (rawPeopleInZone > 0 && avgConf >= state.confThreshold) {
+          table.presenceStreak += dt;
+          table.absenceStreak = 0;
+          if (table.presenceStreak >= DEBOUNCE_OCCUPY) {
+            if (table.status !== 'occupied') {
+              table.status = 'occupied';
+              table.dwellSec = 0;
+              addLog(`${table.id} (${table.name}) confirmed ${rawPeopleInZone} human(s) → OCCUPIED.`, 'amber');
+            }
+            table.detectedCount = rawPeopleInZone;
+            table.avgConf = avgConf;
+            table.dwellSec += dt;
+            table.heat = Math.min(1, table.heat + dt * 0.08);
+          }
+        } else {
+          if (table.presenceStreak > 0.15 && table.presenceStreak < DEBOUNCE_OCCUPY && table.status === 'vacant') {
+            state.nonHumansIgnoredTotal += 1;
+          }
+          table.presenceStreak = 0;
+          table.absenceStreak += dt;
+          table.detectedCount = 0;
+          table.avgConf = 0;
+          table.heat = Math.max(0, table.heat - dt * 0.04);
+
+          if (table.status === 'occupied' && table.absenceStreak >= DEBOUNCE_LEAVE) {
+            state.turnovers += 1;
+            // Only enter Cleaning if Bussing Alert is explicitly ON and guests dined >= 6s
+            if (state.bussingEnabled && table.dwellSec >= 6) {
+              table.status = 'cleaning';
+              addLog(`${table.id} guests departed → NEEDS CLEANING.`, 'sky');
+              showToast(`${table.id} is clear — staff alerted for bussing`, 'sky');
+            } else {
+              table.status = 'vacant';
+              table.dwellSec = 0;
+              addLog(`${table.id} empty → VACANT.`, 'mint');
+              showToast(`${table.id} (${table.name}) is now VACANT`, 'mint');
+              playVacancyChime();
+            }
+          } else if (table.status === 'cleaning' && !state.bussingEnabled) {
+            // Immediately clear any leftover cleaning state when Instant Vacant mode is active
+            table.status = 'vacant';
+            table.dwellSec = 0;
+          }
+        }
+      }
+
+      // ---------- TENSORFLOW.JS COCO-SSD LOADER & INFERENCE LOOP ----------
+      let cocoModel = null;
+      let detecting = false;
+
+      async function initHumanDetector() {
+        const pill = document.getElementById('ai-engine-pill');
+        const pillText = document.getElementById('ai-engine-text');
+        try {
+          if (typeof cocoSsd === 'undefined') throw new Error('COCO-SSD library unavailable');
+          pillText.textContent = 'Loading Human AI...';
+          if (typeof tf !== 'undefined') { try { await tf.setBackend('webgl'); await tf.ready(); } catch (e) {} }
+          cocoModel = await cocoSsd.load({ base: 'mobilenet_v2' });
+          state.aiReady = true;
+          state.aiMode = 'coco-ssd';
+          pill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-mint-50 text-mint-700 border border-mint-200';
+          pillText.textContent = 'COCO-SSD Human AI';
+          addLog('COCO-SSD Neural Human Detector ready (person-class only).', 'mint');
+          showToast('Human-Only Neural AI active!', 'mint');
+        } catch (err) {
+          state.aiReady = true;
+          state.aiMode = 'fallback';
+          pill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-apricot-50 text-apricot-700 border border-apricot-200';
+          pillText.textContent = 'Local Silhouette AI';
+          addLog('Offline mode: using local human-silhouette fallback detector.', 'amber');
+        }
+      }
+
+      // Fallback silhouette detector if offline
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = 214;
+      offCanvas.height = 120;
+      const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+      let fallbackBg = null;
+
+      function runFallbackSilhouetteDetect() {
+        offCtx.drawImage(realVideo, 0, 0, offCanvas.width, offCanvas.height);
+        const frame = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height).data;
+        if (!fallbackBg) {
+          fallbackBg = new Uint8ClampedArray(frame);
+          return { humans: [], ignored: 0 };
+        }
+        const humans = [];
+        state.tables.forEach(t => {
+          const x0 = Math.floor(t.rx * offCanvas.width);
+          const y0 = Math.floor(t.ry * offCanvas.height);
+          const x1 = Math.floor((t.rx + t.rw) * offCanvas.width);
+          const y1 = Math.floor((t.ry + t.rh) * offCanvas.height);
+          let diff = 0, total = 0, minX = x1, maxX = x0, minY = y1, maxY = y0;
+          for (let y = y0; y < y1; y += 2) {
+            for (let x = x0; x < x1; x += 2) {
+              const i = (y * offCanvas.width + x) * 4;
+              const d = (Math.abs(frame[i] - fallbackBg[i]) + Math.abs(frame[i+1] - fallbackBg[i+1]) + Math.abs(frame[i+2] - fallbackBg[i+2])) / 3;
+              if (d > 28) {
+                diff++;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+              total++;
+            }
+          }
+          const ratio = total > 0 ? diff / total : 0;
+          if (ratio > 0.14 && maxX > minX && maxY > minY) {
+            humans.push({
+              x: minX / offCanvas.width,
+              y: minY / offCanvas.height,
+              w: (maxX - minX) / offCanvas.width,
+              h: (maxY - minY) / offCanvas.height,
+              score: Math.min(0.92, 0.52 + ratio)
+            });
+          }
+        });
+        return { humans, ignored: 0 };
+      }
+
+      async function runInferenceStep() {
+        if (detecting || !state.aiReady || realVideo.readyState < 2 || realVideo.videoWidth === 0) return;
+        detecting = true;
+        try {
+          const nowMs = performance.now();
+          let result;
+          if (state.aiMode === 'coco-ssd' && cocoModel) {
+            const raw = await cocoModel.detect(realVideo, 25, Math.max(0.22, state.confThreshold - 0.05));
+            result = filterHumansOnly(raw, realVideo.videoWidth, realVideo.videoHeight, state.confThreshold);
+          } else {
+            result = runFallbackSilhouetteDetect();
+          }
+          state.lastFrameNonHumans = result.ignored;
+          if (result.ignored > 0) state.nonHumansIgnoredTotal += result.ignored;
+          updateHumanTracks(result.humans, nowMs);
+        } catch (e) {}
+        detecting = false;
+      }
+
+      // ---------- CANVAS RENDERING WITH CUSTOMIZABLE HUMAN OUTLINES ----------
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+      }
+
+      function drawHumanOutline(h, W, H) {
+        const bx = h.x * W;
+        const by = h.y * H;
+        const bw = h.w * W;
+        const bh = h.h * H;
+        const color = state.outlineColor;
+        const lw = state.outlineWidth;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+
+        if (state.outlineStyle === 'brackets') {
+          const cLen = Math.min(18, bw * 0.28, bh * 0.24);
+          // Subtle inner wash
+          ctx.fillStyle = color + '18';
+          ctx.fillRect(bx, by, bw, bh);
+
+          // 4 Futuristic Corner Brackets
+          ctx.beginPath();
+          // Top-left
+          ctx.moveTo(bx, by + cLen); ctx.lineTo(bx, by); ctx.lineTo(bx + cLen, by);
+          // Top-right
+          ctx.moveTo(bx + bw - cLen, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + cLen);
+          // Bottom-right
+          ctx.moveTo(bx + bw, by + bh - cLen); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw - cLen, by + bh);
+          // Bottom-left
+          ctx.moveTo(bx + cLen, by + bh); ctx.lineTo(bx, by + bh); ctx.lineTo(bx, by + bh - cLen);
+          ctx.stroke();
+        } else if (state.outlineStyle === 'rounded') {
+          ctx.fillStyle = color + '1A';
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 12);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Target Ring around torso/head
+          const cx = bx + bw * 0.5;
+          const cy = by + bh * 0.45;
+          const rx = bw * 0.46;
+          const ry = bh * 0.44;
+          ctx.fillStyle = color + '16';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Crisp Human Confidence Pill
+        ctx.shadowBlur = 0;
+        const label = `HUMAN ${Math.round(h.score * 100)}%${h.tableId ? ' · ' + h.tableId : ''}`;
+        const fSize = Math.max(10, Math.round(W * 0.0125));
+        ctx.font = `600 ${fSize}px Inter, sans-serif`;
+        const tw = ctx.measureText(label).width + 12;
+        const th = fSize + 7;
+        const ly = Math.max(4, by - th - 3);
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(bx, ly, tw, th, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + 6, ly + th / 2 + 0.5);
+
+        // Torso Anchor Dot
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(bx + bw * 0.5, by + bh * 0.58, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawOverlays(W, H) {
+        // 1. Table ROI Zones
+        if (state.showZones || state.editZones) {
+          state.tables.forEach(t => {
+            const x = t.rx * W;
+            const y = t.ry * H;
+            const w = t.rw * W;
+            const h = t.rh * H;
+
+            // Heatmap
+            if (state.showHeatmap && t.heat > 0.02) {
+              const cx = x + w / 2, cy = y + h / 2;
+              const r = Math.max(w, h) * 0.58;
+              const hg = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
+              hg.addColorStop(0, `rgba(245, 158, 11, ${t.heat * 0.55})`);
+              hg.addColorStop(0.6, `rgba(239, 68, 68, ${t.heat * 0.25})`);
+              hg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+              ctx.fillStyle = hg;
+              ctx.beginPath();
+              ctx.arc(cx, cy, r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            const palette = {
+              vacant: { stroke: '#10B981', fill: 'rgba(16, 185, 129, 0.10)', badgeBg: 'rgba(4, 120, 87, 0.90)', label: 'VACANT' },
+              occupied: { stroke: '#F59E0B', fill: 'rgba(245, 158, 11, 0.14)', badgeBg: 'rgba(180, 83, 9, 0.92)', label: `OCCUPIED (${t.detectedCount})` },
+              cleaning: { stroke: '#0EA5E9', fill: 'rgba(14, 165, 233, 0.14)', badgeBg: 'rgba(3, 105, 161, 0.92)', label: 'CLEANING' }
+            }[t.status];
+
+            ctx.save();
+            ctx.fillStyle = palette.fill;
+            ctx.strokeStyle = state.editZones ? '#818CF8' : palette.stroke;
+            ctx.lineWidth = state.editZones ? 2.5 : 2;
+            ctx.setLineDash(state.editZones ? [4, 3] : [7, 5]);
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, 12);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Status Pill
+            const fontSize = Math.max(10, Math.round(W * 0.013));
+            ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+            const text = `${t.id} · ${palette.label}`;
+            const tw = ctx.measureText(text).width + 14;
+            const th = fontSize + 8;
+            ctx.fillStyle = palette.badgeBg;
+            ctx.beginPath();
+            ctx.roundRect(x + 6, y + 6, tw, th, 7);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, x + 13, y + 6 + th / 2 + 0.5);
+
+            // Resize Handle in Edit Mode
+            if (state.editZones) {
+              ctx.fillStyle = '#6366F1';
+              ctx.strokeStyle = '#FFFFFF';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(x + w, y + h, 7, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          });
+        }
+
+        // 2. Human-Only Outlines
+        if (state.showBoxes) {
+          state.trackedHumans.forEach(h => drawHumanOutline(h, W, H));
+        }
+      }
+
+      // ---------- MAIN ANIMATION LOOP ----------
+      let lastTs = 0;
+      let lastVideoTime = 0;
+      let inferAccum = 0;
+      let chartAccum = 0;
+      let uiAccum = 0;
+
+      function mainLoop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.08, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        const W = canvas.width;
+        const H = canvas.height;
+
+        if (realVideo.readyState >= 2) {
+          // Reset table states cleanly whenever video loops back to 00:00 or jumps backward
+          const curVidT = realVideo.currentTime || 0;
+          if (curVidT + 1.0 < lastVideoTime) {
+            resetTableStates();
+          }
+          lastVideoTime = curVidT;
+
+          ctx.drawImage(realVideo, 0, 0, W, H);
+
+          // Run Human-Only AI inference every ~90ms (~11 Hz)
+          inferAccum += dt;
+          if (inferAccum >= 0.09) {
+            inferAccum = 0;
+            runInferenceStep();
+          }
+
+          // Update table occupancy from smoothed human tracks
+          const assigned = assignHumansToTables(state.trackedHumans, state.tables);
+          if (state.playing) {
+            state.tables.forEach((t, i) => {
+              const avgConf = assigned[i].count > 0 ? assigned[i].confSum / assigned[i].count : 0;
+              evaluateTableOccupancy(t, assigned[i].count, avgConf, dt, assigned[i].seatedCount);
+            });
+          }
+
+          const seatedHumans = state.tables.reduce((s, t) => s + t.detectedCount, 0);
+          if (seatedHumans > state.peakPeople) state.peakPeople = seatedHumans;
+
+          // Chart sampling
+          chartAccum += dt;
+          if (chartAccum >= 1.5 && state.playing) {
+            chartAccum = 0;
+            const occ = state.tables.filter(t => t.status === 'occupied').length;
+            state.chartPoints.push(Math.round((occ / state.tables.length) * 100));
+            state.chartLabels.push(formatTime(realVideo.currentTime || 0));
+            if (state.chartPoints.length > 22) {
+              state.chartPoints.shift();
+              state.chartLabels.shift();
+            }
+            updateChart();
+          }
+        } else {
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '500 14px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            state.sourceMode === 'upload'
+              ? 'Click "Choose Video" below to load a dining video'
+              : 'Loading CCTV Demo Video & Human AI...',
+            W / 2, H / 2
+          );
+        }
+
+        drawOverlays(W, H);
+
+        uiAccum += dt;
+        if (uiAccum >= 0.25) {
+          uiAccum = 0;
+          updateAllUI();
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      // ---------- INTERACTIVE TABLE ZONE DRAG / RESIZE ----------
+      function getCanvasNormPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          nx: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+          ny: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+        };
+      }
+
+      function onPointerDown(e) {
+        if (!state.editZones) return;
+        const { nx, ny } = getCanvasNormPos(e);
+        // Check resize handles first
+        for (let i = state.tables.length - 1; i >= 0; i--) {
+          const t = state.tables[i];
+          if (Math.hypot(nx - (t.rx + t.rw), ny - (t.ry + t.rh)) < 0.03) {
+            state.dragInfo = { type: 'resize', idx: i, ox: nx, oy: ny, initW: t.rw, initH: t.rh };
+            return;
+          }
+        }
+        // Check zone body drag
+        for (let i = state.tables.length - 1; i >= 0; i--) {
+          const t = state.tables[i];
+          if (nx >= t.rx && nx <= t.rx + t.rw && ny >= t.ry && ny <= t.ry + t.rh) {
+            state.dragInfo = { type: 'move', idx: i, ox: nx - t.rx, oy: ny - t.ry };
+            return;
+          }
+        }
+      }
+
+      function onPointerMove(e) {
+        if (!state.dragInfo) return;
+        e.preventDefault();
+        const { nx, ny } = getCanvasNormPos(e);
+        const t = state.tables[state.dragInfo.idx];
+        if (state.dragInfo.type === 'move') {
+          t.rx = Math.max(0, Math.min(1 - t.rw, nx - state.dragInfo.ox));
+          t.ry = Math.max(0, Math.min(1 - t.rh, ny - state.dragInfo.oy));
+        } else {
+          t.rw = Math.max(0.08, Math.min(1 - t.rx, state.dragInfo.initW + (nx - state.dragInfo.ox)));
+          t.rh = Math.max(0.08, Math.min(1 - t.ry, state.dragInfo.initH + (ny - state.dragInfo.oy)));
+        }
+      }
+
+      function onPointerUp() {
+        state.dragInfo = null;
+      }
+
+      canvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+      canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+      window.addEventListener('touchmove', onPointerMove, { passive: false });
+      window.addEventListener('touchend', onPointerUp);
+
+      // ---------- UI RENDERING ----------
+      function updateAllUI() {
+        const vacant = state.tables.filter(t => t.status === 'vacant').length;
+        const occupied = state.tables.filter(t => t.status === 'occupied').length;
+        const cleaning = state.tables.filter(t => t.status === 'cleaning').length;
+        const totalHumans = state.trackedHumans.length;
+        const estWait = vacant > 0 ? 0 : Math.max(4, (state.waitlist.length + 1) * 5);
+
+        document.getElementById('kpi-vacant').textContent = vacant;
+        document.getElementById('kpi-occupied').textContent = occupied;
+        document.getElementById('kpi-cleaning').textContent = cleaning;
+        document.getElementById('kpi-people').textContent = totalHumans;
+        document.getElementById('kpi-wait').textContent = `${estWait} min`;
+
+        const cur = realVideo.currentTime || 0;
+        const dur = isFinite(realVideo.duration) ? realVideo.duration : 43.4;
+        document.getElementById('hud-time').textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+        document.getElementById('hud-ignored').textContent = `${state.lastFrameNonHumans} non-humans ignored`;
+        document.getElementById('scrub-cur').textContent = formatTime(cur);
+        document.getElementById('scrub-dur').textContent = formatTime(dur);
+
+        const scrubber = document.getElementById('video-scrubber');
+        scrubber.max = dur;
+        if (document.activeElement !== scrubber) scrubber.value = cur;
+
+        document.getElementById('stat-turnovers').textContent = state.turnovers;
+        document.getElementById('stat-peak-people').textContent = state.peakPeople;
+        document.getElementById('stat-filtered').textContent = state.nonHumansIgnoredTotal;
+        document.getElementById('analytics-rate-badge').textContent = `${Math.round((occupied / state.tables.length) * 100)}% Occupied`;
+
+        renderLiveTableList();
+        renderFloorGrid();
+        renderWaitlist();
+      }
+
+      function renderLiveTableList() {
+        const container = document.getElementById('live-table-list');
+        container.innerHTML = state.tables.map((t, idx) => {
+          const badge = {
+            vacant: 'bg-mint-50 text-mint-700 border-mint-200',
+            occupied: 'bg-apricot-50 text-apricot-700 border-apricot-200',
+            cleaning: 'bg-skyclean-50 text-skyclean-700 border-skyclean-200'
+          }[t.status];
+
+          const actionBtn = t.status === 'cleaning'
+            ? `<button data-action="clean" data-idx="${idx}" class="table-action touch-btn px-2.5 py-1 rounded-lg bg-skyclean-500 text-white text-[11px] font-medium">Mark Clean</button>`
+            : `<span class="text-[11px] font-medium text-slate-400">${t.avgConf > 0 ? Math.round(t.avgConf * 100) + '% AI' : 'Clear'}</span>`;
+
+          return `
+            <div class="p-3 rounded-2xl bg-white/80 border border-slate-200/70 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-800">${t.id}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badge} uppercase">${t.status}</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5 truncate">
+                  ${t.name} · ${t.detectedCount}/${t.seats} humans ${t.status === 'occupied' ? '· ' + formatTime(t.dwellSec) : ''}
+                </p>
+              </div>
+              <div class="shrink-0">${actionBtn}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderFloorGrid() {
+        const grid = document.getElementById('floor-grid');
+        grid.innerHTML = state.tables.map((t, idx) => {
+          const ring = {
+            vacant: 'border-mint-200 bg-mint-50/40',
+            occupied: 'border-apricot-200 bg-apricot-50/40',
+            cleaning: 'border-skyclean-200 bg-skyclean-50/45'
+          }[t.status];
+
+          const pill = {
+            vacant: 'bg-mint-500 text-white',
+            occupied: 'bg-apricot-500 text-white',
+            cleaning: 'bg-skyclean-500 text-white'
+          }[t.status];
+
+          return `
+            <div class="rounded-3xl p-4 border ${ring} flex flex-col justify-between gap-3 transition-all">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-sm font-bold text-slate-800">${t.id}</span>
+                  <p class="text-xs text-slate-500">${t.name}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase ${pill}">${t.status}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-center">
+                <div class="p-2 rounded-xl bg-white/80 border border-slate-200/60">
+                  <p class="text-[10px] text-slate-400 uppercase">Humans</p>
+                  <p class="text-sm font-bold text-slate-800">${t.detectedCount} / ${t.seats}</p>
+                </div>
+                <div class="p-2 rounded-xl bg-white/80 border border-slate-200/60">
+                  <p class="text-[10px] text-slate-400 uppercase">Dwell</p>
+                  <p class="text-sm font-bold text-slate-800">${t.status === 'occupied' ? formatTime(t.dwellSec) : '—'}</p>
+                </div>
+              </div>
+              <div>
+                ${t.status === 'cleaning'
+                  ? `<button data-action="clean" data-idx="${idx}" class="table-action touch-btn w-full py-2 rounded-xl bg-skyclean-500 hover:bg-skyclean-700 text-white text-xs font-semibold">Mark Clean &amp; Vacant</button>`
+                  : `<div class="py-1.5 text-center text-[11px] font-medium text-slate-500 bg-white/70 rounded-xl border border-slate-200/60">${t.status === 'vacant' ? 'Ready for Guests' : 'Monitored Live by AI'}</div>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderWaitlist() {
+        const list = document.getElementById('waitlist-items');
+        if (!state.waitlist.length) {
+          list.innerHTML = `<div class="p-6 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">No guests waiting. Dining flow is smooth!</div>`;
+          return;
+        }
+        list.innerHTML = state.waitlist.map(g => {
+          const matchIdx = state.tables.findIndex(t => t.status === 'vacant' && t.seats >= g.size);
+          const match = matchIdx >= 0 ? state.tables[matchIdx] : null;
+          return `
+            <div class="p-3.5 rounded-2xl bg-white/85 border border-slate-200/70 space-y-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-slate-800">${g.name}</p>
+                  <p class="text-[11px] text-slate-500">Party of ${g.size} · Added ${g.addedAt}</p>
+                </div>
+                <button data-remove-guest="${g.id}" class="text-slate-400 hover:text-rose-500 text-xs px-1.5">✕</button>
+              </div>
+              ${match
+                ? `<button data-seat-guest="${g.id}" data-table-idx="${matchIdx}" class="touch-btn w-full py-1.5 rounded-xl bg-mint-500 hover:bg-mint-700 text-white text-xs font-semibold">Assign Vacant ${match.id} (${match.seats} seats)</button>`
+                : `<div class="py-1.5 px-2.5 rounded-xl bg-amber-50 text-amber-700 text-[11px] font-medium">Waiting for a ${g.size}+ seat table...</div>`
+              }
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderLogs() {
+        const el = document.getElementById('event-log');
+        if (!state.logs.length) {
+          el.innerHTML = `<p class="text-slate-400 text-center py-6">Waiting for human vision events...</p>`;
+          return;
+        }
+        el.innerHTML = state.logs.map(l => {
+          const dot = { mint: 'bg-mint-500', amber: 'bg-apricot-500', sky: 'bg-skyclean-500', info: 'bg-aura-500' }[l.type] || 'bg-slate-400';
+          return `
+            <div class="flex items-start gap-2 p-2 rounded-xl bg-slate-50/80 border border-slate-100">
+              <span class="w-2 h-2 rounded-full ${dot} mt-1 shrink-0"></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-slate-700 leading-snug">${l.message}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">${l.time}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ---------- CHART.JS ----------
+      let occupancyChart = null;
+      function initChart() {
+        const ctxChart = document.getElementById('occupancy-chart').getContext('2d');
+        occupancyChart = new Chart(ctxChart, {
+          type: 'line',
+          data: {
+            labels: state.chartLabels,
+            datasets: [{
+              label: 'Occupancy %',
+              data: state.chartPoints,
+              borderColor: '#5B6AD0',
+              backgroundColor: 'rgba(91, 106, 208, 0.14)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3,
+              pointBackgroundColor: '#5B6AD0'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(148,163,184,0.15)' } },
+              x: { grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      function updateChart() {
+        if (!occupancyChart) return;
+        occupancyChart.data.labels = state.chartLabels;
+        occupancyChart.data.datasets[0].data = state.chartPoints;
+        occupancyChart.update('none');
+      }
+
+      // ---------- AUTOMATED TEST SUITE ----------
+      const TEST_CASES = [
+        {
+          id: 'TC-01',
+          name: 'Strict Human-Only Class Filter',
+          desc: 'Rejects chair, dining table, and cup predictions while keeping person class.',
+          run: () => {
+            const raw = [
+              { class: 'chair', score: 0.92, bbox: [100, 100, 80, 90] },
+              { class: 'dining table', score: 0.95, bbox: [200, 200, 150, 120] },
+              { class: 'person', score: 0.84, bbox: [300, 180, 70, 130] }
+            ];
+            const res = filterHumansOnly(raw, 854, 480, 0.40);
+            return res.humans.length === 1 && res.ignored === 2;
+          }
+        },
+        {
+          id: 'TC-02',
+          name: 'NMS Duplicate Human Merging',
+          desc: 'Merges overlapping duplicate person boxes (>0.45 IoU) into one crisp outline.',
+          run: () => {
+            const raw = [
+              { class: 'person', score: 0.88, bbox: [300, 180, 80, 140] },
+              { class: 'person', score: 0.76, bbox: [305, 185, 78, 136] }
+            ];
+            const res = filterHumansOnly(raw, 854, 480, 0.40);
+            return res.humans.length === 1;
+          }
+        },
+        {
+          id: 'TC-03',
+          name: 'Guest Arrival & Occupancy Confirmation',
+          desc: 'Seated humans inside ROI above threshold for >1.1s mark table OCCUPIED.',
+          run: () => {
+            const mock = { id: 'T-TEST', name: 'Test', status: 'vacant', detectedCount: 0, avgConf: 0, dwellSec: 0, heat: 0, presenceStreak: 0, absenceStreak: 0 };
+            evaluateTableOccupancy(mock, 2, 0.85, 0.7);
+            evaluateTableOccupancy(mock, 2, 0.87, 0.7);
+            return mock.status === 'occupied' && mock.detectedCount === 2;
+          }
+        },
+        {
+          id: 'TC-04',
+          name: 'Waiter Walk-By Debounce Filter',
+          desc: 'Brief 0.5s staff pass through an empty table ROI stays VACANT.',
+          run: () => {
+            const mock = { id: 'T-TEST', name: 'Test', status: 'vacant', detectedCount: 0, avgConf: 0, dwellSec: 0, heat: 0, presenceStreak: 0, absenceStreak: 0 };
+            evaluateTableOccupancy(mock, 1, 0.88, 0.5);
+            evaluateTableOccupancy(mock, 0, 0, 0.5);
+            return mock.status === 'vacant';
+          }
+        },
+        {
+          id: 'TC-05',
+          name: 'Guest Departure → Bussing / Vacant Transition',
+          desc: 'Zero humans detected for >1.5s cleanly transitions table out of OCCUPIED.',
+          run: () => {
+            const mock = { id: 'T-TEST', name: 'Test', status: 'occupied', detectedCount: 2, avgConf: 0.9, dwellSec: 12, heat: 0.5, presenceStreak: 5, absenceStreak: 0 };
+            evaluateTableOccupancy(mock, 0, 0, 1.7);
+            return state.bussingEnabled ? mock.status === 'cleaning' : mock.status === 'vacant';
+          }
+        },
+        {
+          id: 'TC-06',
+          name: 'Counter Staff Exclusion Check',
+          desc: 'Humans standing at the back counter (y < 0.28) are NOT assigned to any dining table.',
+          run: () => {
+            const counterStaff = [{ x: 0.50, y: 0.14, w: 0.05, h: 0.12, score: 0.90, tableId: null }];
+            const counts = assignHumansToTables(counterStaff, DEFAULT_CCTV_TABLES);
+            return counts.every(c => c.count === 0) && counterStaff[0].tableId === null;
+          }
+        }
+      ];
+
+      function renderTests(results = null) {
+        const container = document.getElementById('test-results-list');
+        container.innerHTML = TEST_CASES.map((tc, i) => {
+          const res = results ? results[i] : null;
+          const badge = !res
+            ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">READY</span>`
+            : res.pass
+              ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-mint-50 text-mint-700 border border-mint-200">PASS · ${res.ms} ms</span>`
+              : `<span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">FAIL</span>`;
+          return `
+            <div class="p-3.5 rounded-2xl bg-white/85 border border-slate-200/70 flex items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold text-aura-600">${tc.id}</span>
+                  <span class="text-xs font-semibold text-slate-800">${tc.name}</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">${tc.desc}</p>
+              </div>
+              <div class="shrink-0">${badge}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ---------- VIDEO SOURCE LOADING ----------
+      function resetTableStates() {
+        state.trackedHumans = [];
+        fallbackBg = null;
+        state.tables.forEach(t => {
+          t.status = 'vacant';
+          t.detectedCount = 0;
+          t.avgConf = 0;
+          t.dwellSec = 0;
+          t.presenceStreak = 0;
+          t.absenceStreak = 0;
+        });
+      }
+
+      function loadBuiltInDemoVideo() {
+        if (state.webcamStream) {
+          state.webcamStream.getTracks().forEach(t => t.stop());
+          state.webcamStream = null;
+        }
+        resetTableStates();
+        realVideo.srcObject = null;
+        realVideo.src = DEMO_VIDEO_SRC;
+        realVideo.playbackRate = state.speed;
+        realVideo.play().catch(() => {});
+        state.playing = true;
+        document.getElementById('play-pause-text').textContent = 'Pause';
+      }
+
+      async function setSourceMode(mode) {
+        state.sourceMode = mode;
+        document.querySelectorAll('.src-btn').forEach(btn => {
+          const active = btn.dataset.source === mode;
+          btn.className = active
+            ? 'src-btn touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white text-aura-600 shadow-sm'
+            : 'src-btn touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900';
+        });
+
+        const extBar = document.getElementById('external-video-bar');
+        const camName = document.getElementById('hud-cam-name');
+        const chooseBtn = document.getElementById('btn-choose-file');
+
+        if (mode === 'demo') {
+          extBar.classList.add('hidden');
+          camName.textContent = 'CAM-01 · CCTV RESTAURANT DEMO';
+          loadBuiltInDemoVideo();
+        } else if (mode === 'upload') {
+          extBar.classList.remove('hidden');
+          chooseBtn.classList.remove('hidden');
+          camName.textContent = 'CUSTOM VIDEO · HUMAN AI';
+          document.getElementById('external-video-hint').textContent = 'Upload any video — use "Edit Zones" to align table outlines to your footage.';
+        } else if (mode === 'webcam') {
+          extBar.classList.add('hidden');
+          camName.textContent = 'LIVE CAMERA · HUMAN AI';
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+            state.webcamStream = stream;
+            resetTableStates();
+            realVideo.src = '';
+            realVideo.srcObject = stream;
+            await realVideo.play();
+            showToast('Live camera connected to Human-Only AI!', 'mint');
+          } catch (err) {
+            showToast('Camera permission unavailable — returned to CCTV Demo.', 'amber');
+            setSourceMode('demo');
+          }
+        }
+      }
+
+      // ---------- UI EVENT LISTENERS ----------
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll('.view-panel').forEach(p => {
+          p.classList.add('hidden');
+          p.classList.remove('grid');
+        });
+        const activePanel = document.getElementById(`view-${tabName}`);
+        activePanel.classList.remove('hidden');
+        if (tabName === 'monitor' || tabName === 'floor') activePanel.classList.add('grid');
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isMatch = btn.dataset.tab === tabName;
+          btn.className = isMatch
+            ? 'nav-tab touch-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-white text-aura-600 shadow-sm'
+            : 'nav-tab touch-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900';
+        });
+        document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+          const isMatch = btn.dataset.tab === tabName;
+          btn.className = isMatch
+            ? 'nav-tab-mobile touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-aura-500 text-white shrink-0'
+            : 'nav-tab-mobile touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 shrink-0';
+        });
+        if (tabName === 'monitor') resizeCanvas();
+      }
+
+      document.querySelectorAll('.nav-tab, .nav-tab-mobile').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('.src-btn').forEach(btn => {
+        btn.addEventListener('click', () => setSourceMode(btn.dataset.source));
+      });
+
+      document.getElementById('btn-choose-file').addEventListener('click', () => {
+        document.getElementById('video-file-input').click();
+      });
+
+      document.getElementById('video-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        if (state.webcamStream) {
+          state.webcamStream.getTracks().forEach(t => t.stop());
+          state.webcamStream = null;
+        }
+        resetTableStates();
+        realVideo.srcObject = null;
+        realVideo.src = url;
+        realVideo.play();
+        state.playing = true;
+        document.getElementById('play-pause-text').textContent = 'Pause';
+        document.getElementById('external-video-bar').classList.add('hidden');
+        showToast(`Running Human-Only AI on "${file.name}"`, 'mint');
+        addLog(`Loaded custom video: ${file.name}`, 'info');
+      });
+
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        state.playing = !state.playing;
+        document.getElementById('play-pause-text').textContent = state.playing ? 'Pause' : 'Play';
+        if (state.playing) realVideo.play(); else realVideo.pause();
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        realVideo.currentTime = 0;
+        resetTableStates();
+        realVideo.play();
+        state.playing = true;
+        document.getElementById('play-pause-text').textContent = 'Pause';
+      });
+
+      const speeds = [0.5, 1.0, 1.5, 2.0];
+      document.getElementById('btn-speed').addEventListener('click', (e) => {
+        const idx = (speeds.indexOf(state.speed) + 1) % speeds.length;
+        state.speed = speeds[idx];
+        realVideo.playbackRate = state.speed;
+        e.currentTarget.textContent = `${state.speed.toFixed(1)}x`;
+      });
+
+      document.getElementById('video-scrubber').addEventListener('input', (e) => {
+        realVideo.currentTime = Number(e.target.value);
+        resetTableStates();
+      });
+
+      document.querySelectorAll('.seek-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.sourceMode !== 'demo') setSourceMode('demo');
+          realVideo.currentTime = Number(btn.dataset.seek);
+          resetTableStates();
+          realVideo.play();
+          state.playing = true;
+          document.getElementById('play-pause-text').textContent = 'Pause';
+        });
+      });
+
+      document.getElementById('toggle-boxes').addEventListener('click', (e) => {
+        state.showBoxes = !state.showBoxes;
+        e.currentTarget.className = state.showBoxes
+          ? 'touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-aura-50 text-aura-600 border border-aura-100'
+          : 'touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70';
+      });
+
+      document.getElementById('toggle-zones').addEventListener('click', (e) => {
+        state.showZones = !state.showZones;
+        e.currentTarget.className = state.showZones
+          ? 'touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-mint-50 text-mint-700 border border-mint-200'
+          : 'touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70';
+      });
+
+      document.getElementById('toggle-edit-zones').addEventListener('click', (e) => {
+        state.editZones = !state.editZones;
+        canvas.style.cursor = state.editZones ? 'move' : 'default';
+        document.getElementById('edit-zones-banner').classList.toggle('hidden', !state.editZones);
+        e.currentTarget.className = state.editZones
+          ? 'touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-aura-500 text-white shadow-sm'
+          : 'touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70';
+      });
+
+      document.getElementById('btn-reset-zones').addEventListener('click', () => {
+        DEFAULT_CCTV_TABLES.forEach((def, i) => {
+          state.tables[i].rx = def.rx;
+          state.tables[i].ry = def.ry;
+          state.tables[i].rw = def.rw;
+          state.tables[i].rh = def.rh;
+        });
+        showToast('Table zones reset to CCTV layout', 'mint');
+      });
+
+      document.getElementById('toggle-heatmap').addEventListener('click', (e) => {
+        state.showHeatmap = !state.showHeatmap;
+        e.currentTarget.className = state.showHeatmap
+          ? 'touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200'
+          : 'touch-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70';
+      });
+
+      // Outline style buttons
+      document.querySelectorAll('.outline-style-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.outlineStyle = btn.dataset.style;
+          document.querySelectorAll('.outline-style-btn').forEach(b => {
+            b.className = b.dataset.style === state.outlineStyle
+              ? 'outline-style-btn touch-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-aura-500 text-white'
+              : 'outline-style-btn touch-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white border border-slate-200 text-slate-600';
+          });
+        });
+      });
+
+      // Outline color swatches
+      document.querySelectorAll('.color-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.outlineColor = btn.dataset.color;
+          document.querySelectorAll('.color-swatch').forEach(b => {
+            b.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-500', 'ring-indigo-500');
+          });
+          btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-500');
+        });
+      });
+
+      document.getElementById('conf-slider').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.confThreshold = val / 100;
+        document.getElementById('conf-val').textContent = `${val}%`;
+      });
+
+      document.getElementById('thickness-slider').addEventListener('input', (e) => {
+        state.outlineWidth = Number(e.target.value);
+        document.getElementById('thickness-val').textContent = `${state.outlineWidth}px`;
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        state.soundEnabled = !state.soundEnabled;
+        e.currentTarget.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>`;
+        lucide.createIcons();
+        if (state.soundEnabled) playVacancyChime();
+        showToast(state.soundEnabled ? 'Vacancy chime enabled' : 'Vacancy chime muted', 'info');
+      });
+
+      document.getElementById('btn-auto-clean').addEventListener('click', () => {
+        state.bussingEnabled = !state.bussingEnabled;
+        if (!state.bussingEnabled) {
+          state.tables.forEach(t => { if (t.status === 'cleaning') { t.status = 'vacant'; t.dwellSec = 0; } });
+        }
+        document.getElementById('auto-clean-label').textContent = state.bussingEnabled ? 'Bussing Alert: ON' : 'Instant Vacant: ON';
+        showToast(state.bussingEnabled ? 'Tables show "Needs Cleaning" before Vacant' : 'Tables switch straight to Vacant when empty', 'sky');
+        updateAllUI();
+      });
+
+      document.getElementById('btn-clear-log').addEventListener('click', () => {
+        state.logs = [];
+        renderLogs();
+      });
+
+      // Delegated Table / Waitlist actions
+      document.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('.table-action');
+        if (actionBtn) {
+          const idx = Number(actionBtn.dataset.idx);
+          const action = actionBtn.dataset.action;
+          const t = state.tables[idx];
+          if (action === 'clean') {
+            t.status = 'vacant';
+            t.dwellSec = 0;
+            addLog(`${t.id} marked clean → VACANT.`, 'mint');
+            showToast(`${t.id} is clean and ready for guests!`, 'mint');
+            playVacancyChime();
+            updateAllUI();
+          }
+        }
+
+        const seatGuestBtn = e.target.closest('[data-seat-guest]');
+        if (seatGuestBtn) {
+          const guestId = Number(seatGuestBtn.dataset.seatGuest);
+          const tableIdx = Number(seatGuestBtn.dataset.tableIdx);
+          const guest = state.waitlist.find(g => g.id === guestId);
+          if (guest) {
+            state.waitlist = state.waitlist.filter(g => g.id !== guestId);
+            addLog(`Assigned ${guest.name} (party of ${guest.size}) to ${state.tables[tableIdx].id}.`, 'mint');
+            showToast(`${guest.name} assigned to ${state.tables[tableIdx].id}`, 'mint');
+            updateAllUI();
+          }
+        }
+
+        const removeGuestBtn = e.target.closest('[data-remove-guest]');
+        if (removeGuestBtn) {
+          const guestId = Number(removeGuestBtn.dataset.removeGuest);
+          state.waitlist = state.waitlist.filter(g => g.id !== guestId);
+          updateAllUI();
+        }
+      });
+
+      document.getElementById('waitlist-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameInput = document.getElementById('guest-name');
+        const sizeInput = document.getElementById('guest-size');
+        const name = nameInput.value.trim();
+        if (!name) return;
+        state.waitlist.push({ id: Date.now(), name, size: Number(sizeInput.value), addedAt: 'Just now' });
+        nameInput.value = '';
+        showToast(`Added ${name} to smart waitlist`, 'info');
+        updateAllUI();
+      });
+
+      document.getElementById('btn-run-tests').addEventListener('click', () => {
+        const results = TEST_CASES.map(tc => {
+          const t0 = performance.now();
+          const pass = tc.run();
+          const ms = Math.max(0.1, (performance.now() - t0)).toFixed(2);
+          return { pass, ms };
+        });
+        renderTests(results);
+        const passed = results.filter(r => r.pass).length;
+        showToast(`Test Suite Complete: ${passed}/${results.length} Passed`, passed === results.length ? 'mint' : 'amber');
+      });
+
+      // ---------- BOOT ----------
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        lucide.createIcons();
+        resizeCanvas();
+        initChart();
+        renderTests();
+        loadBuiltInDemoVideo();
+        initHumanDetector();
+        requestAnimationFrame(mainLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
